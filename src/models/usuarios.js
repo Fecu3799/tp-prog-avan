@@ -32,14 +32,13 @@ const usuarioSchema = new Schema(
         },
         rol: {
             type: String,
-            enum: ['PROPIETARIO', 'INSPECTOR'],
-            default: 'PROPIETARIO'
+            enum: ['PROPIETARIO', 'INSPECTOR']
         }
     }, { timestamps: true }
 ); 
 
 usuarioSchema.index(
-    {email: 1}, {unique: true, partialFilterExpression: { rol: 'INSPECTOR' } }
+    {email: 1}, {unique: true }
 )
 
 export default model('Usuario', usuarioSchema);

@@ -19,9 +19,32 @@ export async function createPropietario(reqBody) {
             throw err;
         }
 
-        const newPropietario = await Usuario.create({nombre, apellido, email, telefono});
+        const dataUser = {
+            nombre: String(nombre).trim(),
+            apellido: String(apellido).trim(),
+            email: String(email).trim().toLowerCase(),
+            telefono: String(telefono).replace(/\D+/g, ''),
+            rol: 'PROPIETARIO'
+        }
 
-        return newPropietario._id;
+        const exists = await Usuario.findOne({
+            $and: [{email: email}, {telefono: telefono}]
+        }).lean();
+
+        if(exists) {
+            // Si pertenece a un propietario
+            if(exists.rol === 'PROPIETARIO') {
+                return String(exists._id);
+            }
+
+            const err = new Error('El email/telefono ingresado pertenece a un INSPECTOR');
+            err.status = 409;
+            throw(err);
+        }
+
+        const newPropietario = await Usuario.create(dataUser);
+
+        return String(newPropietario._id);
     } catch(err) {
         throw err;
     }

@@ -95,6 +95,7 @@ app.use((err, req, res, next) => {
     });
 });
 
+await Usuario.syncIndexes();
 
 const port = process.env.PORT || 8080;
 await connectDB(process.env.MONGODB_URI);
