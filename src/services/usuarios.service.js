@@ -1,4 +1,5 @@
 import Usuario from '../models/usuarios.js';
+import { makeError } from '../utils/makeError.js';
 
 export async function createPropietario(reqBody) {
 
@@ -14,9 +15,7 @@ export async function createPropietario(reqBody) {
         else if(!telefono) msg = 'Teléfono es obligatorio';
 
         if(msg) {
-            const err = new Error(msg);
-            err.status = 400;
-            throw err;
+            makeError(msg, 400);
         }
 
         const dataUser = {
@@ -37,9 +36,7 @@ export async function createPropietario(reqBody) {
                 return String(exists._id);
             }
 
-            const err = new Error('El email/telefono ingresado pertenece a un INSPECTOR');
-            err.status = 409;
-            throw(err);
+            makeError('El email/telefono ingresado pertenece a un INSPECTOR', 409)
         }
 
         const newPropietario = await Usuario.create(dataUser);
@@ -47,6 +44,28 @@ export async function createPropietario(reqBody) {
         return String(newPropietario._id);
     } catch(err) {
         throw err;
+    }
+
+}
+
+
+export async function getPropietarioById(propietarioId) {
+
+    if(typeof propietarioId !== 'string' || !mongoose.Type.ObjectId.isValid(propietarioId)) {
+        makeError('PropietarioId invalido', 400);
+    }
+
+    const user = await Usuario.findById(propietarioId).lean();
+    if(!user) makeError('Usuario no encontrado', 404);
+    if(user.rol !== 'Propietario') makeError('El usuario no es propietario', 403);
+
+    return {
+        id: String(user._id),
+        nombre: user.nombre,
+        apellido: user.apellido,
+        email: user.email,
+        telefono: user.telefono,
+        rol: user.rol
     }
 
 }

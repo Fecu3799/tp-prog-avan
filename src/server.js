@@ -1,27 +1,26 @@
 import dotenv from 'dotenv';
 import express from 'express';
-import { connectDB } from './db.js'; 
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+
+// DataBase / Schemas
+import { connectDB } from './db.js';
 import Usuario from './models/usuarios.js';
 
+// Services
+import { createPropietario } from './services/usuarios.service.js';
+import { createVehiculo } from './services/vehiculos.service.js';
+
+// Middlewares
+import { requestId } from './middleware/requestId.js';
+import { logger } from './middleware/logger.js';
+import { notFound, errorHandler } from './middleware/errors.js';
 
 dotenv.config();
 const app = express();
 app.use(express.json());
-
-app.use((req, res, next) => {
-    req.traceId = Math.random().toString(16).slice(2, 8);
-    res.set('X-Request-Id', req.traceId);
-    next();
-});
-
-app.use((req, res, next) => {
-    const time = Date.now();
-    console.log(req.traceId, req.method, req.originalUrl);
-    res.on('finish', () => console.log(req.traceId, res.statusCode, Date.now() - time, 'ms'));
-    next();
-});
+app.use(requestId);
+app.use(logger);
 
 
 app.get('/api/v1/ping', (_req, res) => res.json({ ok: true}));
@@ -75,27 +74,17 @@ app.post('/api/v1/vehiculos', async (req, res, next) => {
 });
 
 
-app.use((req, res) => {
-    res.status(404).json({
-        status: 404,
-        title: 'Recurso no encontrado',
-        detail: `Ruta o path inexistente: ${req.method} ${req.originalUrl}`,
-        traceId: req.traceId,
-    });
+app.post('/api/v1/turno', async (req, res, next) => {
+
+    
+
 });
 
-app.use((err, req, res, next) => {
-    const status = err.status || 500;
-    console.error('ERROR', req.traceId, err);
-    res.status(status).json({
-        status,
-        title: err.title || 'Error interno del servidor',
-        detail: err.message || 'Algo falló',
-        traceId: req.traceId,
-    });
-});
 
-await Usuario.syncIndexes();
+// Errors Handlers
+app.use(notFound);
+app.use(errorHandler);
+
 
 const port = process.env.PORT || 8080;
 await connectDB(process.env.MONGODB_URI);
