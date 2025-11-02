@@ -2,25 +2,29 @@ import dotenv from 'dotenv';
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import moment from 'moment';
 
 // DataBase / Schemas
 import { connectDB } from './db.js';
 import Usuario from './models/usuarios.js';
 
 // Services
-import { createPropietario } from './services/usuarios.service.js';
-import { createVehiculo } from './services/vehiculos.service.js';
+import { createPropietario, getAllProp} from './services/usuarios.service.js';
+import { createVehiculo, getVehiculoByMatricula } from './services/vehiculos.service.js';
+import { createTurno, getTurnoById, getAllTurnos } from './services/turnosService.js';
 
 // Middlewares
-import { requestId } from './middleware/requestId.js';
-import { logger } from './middleware/logger.js';
-import { notFound, errorHandler } from './middleware/errors.js';
+import { requestId } from './middlewares/requestId.js';
+import { logger } from './middlewares/logger.js';
+import { notFound, errorHandler } from './middlewares/errors.js';
 
 dotenv.config();
 const app = express();
 app.use(express.json());
 app.use(requestId);
 app.use(logger);
+
+//const m = moment.tz(date, 'DD/MM/YY HH:mm', true, 'America/Argentina/Buenos_Aires');
 
 
 app.get('/api/v1/ping', (_req, res) => res.json({ ok: true}));
@@ -62,23 +66,58 @@ app.post('/api/v1/propietarios', async (req, res, next) => {
     }
 });
 
+app.get('/api/v1/propietarios', async (req, res, next) => {
+
+    try {
+        const prop = await getAllProp();
+        res.status(200).json(prop);
+    } catch(err) {
+        next(err);
+    }
+})
+
 
 app.post('/api/v1/vehiculos', async (req, res, next) => {
 
     try {
-        const id = await createVehiculo(req.body);
-        res.status(201).json({ id: newVehiculo._id });
+        const vehiculo = await createVehiculo(req.body);
+        res.status(201).json({ id: vehiculo._id });
+    } catch(err) {
+        next(err);
+    }
+});
+
+app.get('/api/v1/vehiculos/:matricula', async (req, res, next) => {
+    try {
+        const vehiculo = await getVehiculoByMatricula(req.params.matricula);
+        res.status(200).json(vehiculo);
+    } catch(err) {
+        next(err);
+    }
+})
+
+
+app.post('/api/v1/turnos', async (req, res, next) => {
+
+    try {
+        const reserva = await createTurno(req.body);
+        res.status(201).json(reserva);
     } catch(err) {
         next(err);
     }
 });
 
 
-app.post('/api/v1/turno', async (req, res, next) => {
+app.get('/api/v1/turnos', async (req, res, next) => {
 
-    
+    try {
+        const turnos = await getAllTurnos();
+        res.status(200).json(turnos);
+    } catch(err) {
+        throw err;
+    }
 
-});
+})
 
 
 // Errors Handlers

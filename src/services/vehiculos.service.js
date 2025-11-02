@@ -1,8 +1,9 @@
+import mongoose from 'mongoose';
 import Vehiculo from '../models/vehiculos.js';
 import Usuario from '../models/usuarios.js';
 import { makeError } from '../utils/makeError.js';
 
-function validateMatricula(matricula) {
+function validateMatricula(v) {
     return String(v || '').trim().toUpperCase().replace(/\s+/g, '');
 }
 
@@ -25,14 +26,17 @@ export async function createVehiculo(reqBody) {
             makeError(msg, 400);
         }
 
-        const exists = await Usuario.findById(propietarioId).lean();
-        if(!exists) makeError('Id de propietario incorrecto o inexistente', 400);
-        if(exists.rol === 'INSPECTOR') makeError('El id pertenece a un INSPECTOR', 409);
+        const userExists = await Usuario.findById(propietarioId).lean();
+        if(!userExists) makeError('Id de propietario incorrecto o inexistente', 400);
+        if(userExists.rol === 'INSPECTOR') makeError('El id pertenece a un INSPECTOR', 409);
+
+        const dupMatricula = await Vehiculo.findOne({matricula: mat}).lean();
+        if(dupMatricula) makeError('Ya existe un vehiculo con esa matricula', 409);
 
         const dataVehiculo = {
             matricula: matricula,
             marca: String(marca).trim(),
-            modelo: String(moldelo).trim(),
+            modelo: String(modelo).trim(),
             anio: Number(anio),
             propietarioId: propietarioId
         }
@@ -44,5 +48,46 @@ export async function createVehiculo(reqBody) {
     } catch(err) {
         throw err;
     }
-
 }
+
+
+export async function getVehiculoById(vehiculoId) {
+
+    if(typeof vehiculoId !== 'string' || !mongoose.Types.ObjectId.isValid(vehiculoId)) {
+        makeError('VehiculoId inválido', 400);
+    }
+
+    const veh = await Vehiculo.findById(vehiculoId).lean();
+    if(!veh) makeError('Vehiculo no encontrado', 404);
+    
+    return {
+        id: String(veh._id),
+        matricula: veh.matricula,
+        marca: veh.marca,
+        modelo: veh.modelo,
+        anio: veh.anio,
+        propietarioId: veh.propietarioId
+    }
+}
+
+
+export async function getVehiculoByMatricula(matricula) {
+
+    if(!validateMatricula(matricula)) {
+        makeError('Matricula inválida', 400);
+    }
+
+    const veh = await Vehiculo.findOne({matricula: matricula}).lean();
+    if(!veh) makeError('Vehiculo no encontrado', 404);
+    
+    return {
+        id: String(veh._id),
+        matricula: veh.matricula,
+        marca: veh.marca,
+        modelo: veh.modelo,
+        anio: veh.anio,
+        propietarioId: veh.propietarioId
+    }
+}
+
+

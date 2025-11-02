@@ -67,5 +67,19 @@ export async function getPropietarioById(propietarioId) {
         telefono: user.telefono,
         rol: user.rol
     }
+}
 
+
+export async function getAllProp() {
+    const prop = await Usuario.find({}).lean();
+        if(!prop || prop.length === 0) return [];
+    
+        return prop.map(p => ({
+            id: String(p._id),
+            nombre: p.nombre,
+            apellido: p.apellido,
+            email: p.email,
+            telefono: p.telefono,
+            rol: p.rol
+        }));
 }
