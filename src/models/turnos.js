@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+
 const { Schema, model } = mongoose;
 
 const turnoSchema = new Schema(
@@ -10,7 +11,7 @@ const turnoSchema = new Schema(
         estadoTurno: {
             type: String,
             required: true,
-            enum: ['SOLICITADO', 'CONFIRMADO', 'CANCELADO', 'COMPLETADO']
+            enum: ['SOLICITADO', 'CONFIRMADO', 'RECHAZADO', 'CANCELADO', 'COMPLETADO']
         },
         vehiculoId: {
             type: Schema.Types.ObjectId,

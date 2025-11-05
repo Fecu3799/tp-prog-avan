@@ -11,12 +11,15 @@ import Usuario from './models/usuarios.js';
 // Services
 import { createPropietario, getAllProp} from './services/usuarios.service.js';
 import { createVehiculo, getVehiculoByMatricula } from './services/vehiculos.service.js';
-import { createTurno, getTurnoById, getAllTurnos } from './services/turnosService.js';
+import { createTurno, getTurnoById, getAllTurnos, 
+         confirmarTurnoInspector, rechazarTurnoInspector, 
+         getDisponibilidadDia } from './services/turnos.service.js';
 
 // Middlewares
 import { requestId } from './middlewares/requestId.js';
 import { logger } from './middlewares/logger.js';
 import { notFound, errorHandler } from './middlewares/errors.js';
+import { requireInspector } from './middlewares/auth.js';
 
 dotenv.config();
 const app = express();
@@ -56,6 +59,7 @@ app.post('/api/v1/auth/login', async (req, res, next) => {
 });
 
 
+// PROPIETARIOS
 app.post('/api/v1/propietarios', async (req, res, next) => {
 
     try {
@@ -74,14 +78,15 @@ app.get('/api/v1/propietarios', async (req, res, next) => {
     } catch(err) {
         next(err);
     }
-})
+});
 
 
+// VEHICULOS
 app.post('/api/v1/vehiculos', async (req, res, next) => {
 
     try {
-        const vehiculo = await createVehiculo(req.body);
-        res.status(201).json({ id: vehiculo._id });
+        const vehiculoId = await createVehiculo(req.body);
+        res.status(201).json({ id: vehiculoId });
     } catch(err) {
         next(err);
     }
@@ -97,6 +102,7 @@ app.get('/api/v1/vehiculos/:matricula', async (req, res, next) => {
 })
 
 
+//TURNOS
 app.post('/api/v1/turnos', async (req, res, next) => {
 
     try {
@@ -108,7 +114,10 @@ app.post('/api/v1/turnos', async (req, res, next) => {
 });
 
 
-app.get('/api/v1/turnos', async (req, res, next) => {
+
+// INSPECTOR
+// TURNOS
+app.get('/api/v1/turnos', requireInspector, async (req, res, next) => {
 
     try {
         const turnos = await getAllTurnos();
@@ -118,6 +127,37 @@ app.get('/api/v1/turnos', async (req, res, next) => {
     }
 
 })
+
+// Confirmar turno (solo INSPECTOR)
+app.patch('/api/v1/turnos/:id/confirmar', requireInspector, async (req, res, next) => {
+    try {
+        const data = await confirmarTurnoInspector(req.params.id);
+        res.status(200).json(data);
+    } catch (err) {
+        next(err);
+    }
+});
+
+// Rechazar turno (solo INSPECTOR)
+app.patch('/api/v1/turnos/:id/rechazar', requireInspector, async (req, res, next) => {
+    try {
+        const data = await rechazarTurnoInspector(req.params.id);
+        res.status(200).json(data);
+    } catch (err) {
+        next(err);
+    }
+});
+
+// Disponibilidad diaria (08:00-14:00, slots de 60m)
+app.get('/api/v1/disponibilidad', async (req, res, next) => {
+    try {
+        const { fecha } = req.query || {};
+        const data = await getDisponibilidadDia(fecha, { slotMin: 60 });
+        res.status(200).json(data);
+    } catch (err) {
+        next(err);
+    }
+});
 
 
 // Errors Handlers

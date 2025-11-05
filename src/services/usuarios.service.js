@@ -1,5 +1,7 @@
+import mongoose from 'mongoose';
 import Usuario from '../models/usuarios.js';
 import { makeError } from '../utils/makeError.js';
+
 
 export async function createPropietario(reqBody) {
 
@@ -27,7 +29,7 @@ export async function createPropietario(reqBody) {
         }
 
         const exists = await Usuario.findOne({
-            $and: [{email: email}, {telefono: telefono}]
+            $and: [{email: dataUser.email}, {telefono: dataUser.telefono}]
         }).lean();
 
         if(exists) {
@@ -51,13 +53,12 @@ export async function createPropietario(reqBody) {
 
 export async function getPropietarioById(propietarioId) {
 
-    if(typeof propietarioId !== 'string' || !mongoose.Type.ObjectId.isValid(propietarioId)) {
-        makeError('PropietarioId invalido', 400);
+    if(typeof propietarioId !== 'string' || !mongoose.Types.ObjectId.isValid(propietarioId)) {
+        makeError('Id invalido', 400);
     }
 
-    const user = await Usuario.findById(propietarioId).lean();
-    if(!user) makeError('Usuario no encontrado', 404);
-    if(user.rol !== 'Propietario') makeError('El usuario no es propietario', 403);
+    const user = await Usuario.findOne({_id: propietarioId, rol: 'PROPIETARIO'}).lean();
+    if(!user) makeError('Propietario no encontrado', 404);
 
     return {
         id: String(user._id),

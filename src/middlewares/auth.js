@@ -1,4 +1,7 @@
-function requireInspector(req, res, next) {
+import jwt from 'jsonwebtoken';
+
+
+export function requireInspector(req, res, next) {
 
     try {
         const authHeader = req.headers.authorization || '';
@@ -7,12 +10,12 @@ function requireInspector(req, res, next) {
             return res.status(401).json({ error: 'Token requerido' });
         }
 
-        const payload = JsonWebTokenError.verify(token, JWT_SECRET);
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
         if (payload.rol !== 'INSPECTOR') {
             return res.status(403).json({ error: 'Acceso no autorizado' });
         }
 
-        req.user = payload;
+        req.user = {id: payload.sub, rol: payload.rol};
 
         next();
 
@@ -20,3 +23,4 @@ function requireInspector(req, res, next) {
         return res.status(401).json({ error: 'Token inválido' });  
     }
 }
+

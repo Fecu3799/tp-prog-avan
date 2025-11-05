@@ -34,7 +34,7 @@ export async function createVehiculo(reqBody) {
         if(dupMatricula) makeError('Ya existe un vehiculo con esa matricula', 409);
 
         const dataVehiculo = {
-            matricula: matricula,
+            matricula: mat,
             marca: String(marca).trim(),
             modelo: String(modelo).trim(),
             anio: Number(anio),
@@ -73,11 +73,12 @@ export async function getVehiculoById(vehiculoId) {
 
 export async function getVehiculoByMatricula(matricula) {
 
-    if(!validateMatricula(matricula)) {
+    const mat = validateMatricula(matricula);
+    if(!mat) {
         makeError('Matricula inválida', 400);
     }
 
-    const veh = await Vehiculo.findOne({matricula: matricula}).lean();
+    const veh = await Vehiculo.findOne({matricula: mat}).lean();
     if(!veh) makeError('Vehiculo no encontrado', 404);
     
     return {
