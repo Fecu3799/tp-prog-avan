@@ -12,8 +12,9 @@ import Usuario from './models/usuarios.js';
 import { createPropietario, getAllProp} from './services/usuarios.service.js';
 import { createVehiculo, getVehiculoByMatricula } from './services/vehiculos.service.js';
 import { createTurno, getTurnoById, getAllTurnos, 
-         confirmarTurnoInspector, rechazarTurnoInspector, 
+         confirmarTurnoInspector, rechazarTurnoInspector, cancelarTurnoInspector,
          getDisponibilidadDia } from './services/turnos.service.js';
+import { crearChequeo, getChequeoByTurnoId } from './services/chequeos.service.js';
 
 // Middlewares
 import { requestId } from './middlewares/requestId.js';
@@ -22,17 +23,18 @@ import { notFound, errorHandler } from './middlewares/errors.js';
 import { requireInspector } from './middlewares/auth.js';
 
 dotenv.config();
-const app = express();
-app.use(express.json());
-app.use(requestId);
-app.use(logger);
 
-//const m = moment.tz(date, 'DD/MM/YY HH:mm', true, 'America/Argentina/Buenos_Aires');
+export function createApp() {
+  const app = express();
+  app.use(express.json());
+  app.use(requestId);
+  app.use(logger);
 
+  //const m = moment.tz(date, 'DD/MM/YY HH:mm', true, 'America/Argentina/Buenos_Aires');
 
-app.get('/api/v1/ping', (_req, res) => res.json({ ok: true}));
+  app.get('/api/v1/ping', (_req, res) => res.json({ ok: true}));
 
-app.post('/api/v1/auth/login', async (req, res, next) => {
+  app.post('/api/v1/auth/login', async (req, res, next) => {
 
     try {
         const { email, password } = req.body || {};
@@ -56,11 +58,11 @@ app.post('/api/v1/auth/login', async (req, res, next) => {
     } catch (error) {
         next(error);
     }
-});
+  });
 
 
-// PROPIETARIOS
-app.post('/api/v1/propietarios', async (req, res, next) => {
+  // PROPIETARIOS
+  app.post('/api/v1/propietarios', async (req, res, next) => {
 
     try {
         const id = await createPropietario(req.body);
@@ -68,9 +70,9 @@ app.post('/api/v1/propietarios', async (req, res, next) => {
     } catch(err) {
         next(err);
     }
-});
+  });
 
-app.get('/api/v1/propietarios', async (req, res, next) => {
+  app.get('/api/v1/propietarios', async (req, res, next) => {
 
     try {
         const prop = await getAllProp();
@@ -78,11 +80,11 @@ app.get('/api/v1/propietarios', async (req, res, next) => {
     } catch(err) {
         next(err);
     }
-});
+  });
 
 
-// VEHICULOS
-app.post('/api/v1/vehiculos', async (req, res, next) => {
+  // VEHICULOS
+  app.post('/api/v1/vehiculos', async (req, res, next) => {
 
     try {
         const vehiculoId = await createVehiculo(req.body);
@@ -90,20 +92,20 @@ app.post('/api/v1/vehiculos', async (req, res, next) => {
     } catch(err) {
         next(err);
     }
-});
+  });
 
-app.get('/api/v1/vehiculos/:matricula', async (req, res, next) => {
+  app.get('/api/v1/vehiculos/:matricula', async (req, res, next) => {
     try {
         const vehiculo = await getVehiculoByMatricula(req.params.matricula);
         res.status(200).json(vehiculo);
     } catch(err) {
         next(err);
     }
-})
+  });
 
 
-//TURNOS
-app.post('/api/v1/turnos', async (req, res, next) => {
+  //TURNOS
+  app.post('/api/v1/turnos', async (req, res, next) => {
 
     try {
         const reserva = await createTurno(req.body);
@@ -111,13 +113,13 @@ app.post('/api/v1/turnos', async (req, res, next) => {
     } catch(err) {
         next(err);
     }
-});
+  });
 
 
 
-// INSPECTOR
-// TURNOS
-app.get('/api/v1/turnos', requireInspector, async (req, res, next) => {
+  // INSPECTOR
+  // TURNOS
+  app.get('/api/v1/turnos', requireInspector, async (req, res, next) => {
 
     try {
         const turnos = await getAllTurnos();
@@ -126,17 +128,17 @@ app.get('/api/v1/turnos', requireInspector, async (req, res, next) => {
         throw err;
     }
 
-})
+  });
 
 // Confirmar turno (solo INSPECTOR)
-app.patch('/api/v1/turnos/:id/confirmar', requireInspector, async (req, res, next) => {
+  app.patch('/api/v1/turnos/:id/confirmar', requireInspector, async (req, res, next) => {
     try {
         const data = await confirmarTurnoInspector(req.params.id);
         res.status(200).json(data);
     } catch (err) {
         next(err);
     }
-});
+  });
 
 // Rechazar turno (solo INSPECTOR)
 app.patch('/api/v1/turnos/:id/rechazar', requireInspector, async (req, res, next) => {
@@ -148,8 +150,18 @@ app.patch('/api/v1/turnos/:id/rechazar', requireInspector, async (req, res, next
     }
 });
 
-// Disponibilidad diaria (08:00-14:00, slots de 60m)
-app.get('/api/v1/disponibilidad', async (req, res, next) => {
+// Cancelar turno (solo INSPECTOR)
+app.patch('/api/v1/turnos/:id/cancelar', requireInspector, async (req, res, next) => {
+    try {
+        const data = await cancelarTurnoInspector(req.params.id);
+        res.status(200).json(data);
+    } catch (err) {
+        next(err);
+    }
+});
+
+  // Disponibilidad diaria (08:00-14:00, slots de 60m)
+  app.get('/api/v1/disponibilidad', async (req, res, next) => {
     try {
         const { fecha } = req.query || {};
         const data = await getDisponibilidadDia(fecha, { slotMin: 60 });
@@ -157,15 +169,42 @@ app.get('/api/v1/disponibilidad', async (req, res, next) => {
     } catch (err) {
         next(err);
     }
-});
+  });
 
 
-// Errors Handlers
-app.use(notFound);
-app.use(errorHandler);
+  // CHEQUEOS
+  app.post('/api/v1/chequeos', requireInspector, async (req, res, next) => {
+    try {
+        const inspectorId = req.user.id;
+        const data = await crearChequeo(req.body, inspectorId);
+        res.status(201).json(data);
+    } catch(err) {
+        next(err);
+    }
+  });
 
+  app.get('/api/v1/chequeos/:turnoId', requireInspector, async (req, res, next) => {
+    try {
+        const data = await getChequeoByTurnoId(req.params.turnoId);
+        res.status(200).json(data);
+    } catch (err) {
+        next(err);
+    }
+  });
+
+
+
+  // Errors Handlers
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}
 
 const port = process.env.PORT || 8080;
-await connectDB(process.env.MONGODB_URI);
-app.listen(port, () => console.log(`Server listening on port ${port}`));
+if (process.env.NODE_ENV !== 'test') {
+  await connectDB(process.env.MONGODB_URI);
+  const app = createApp();
+  app.listen(port, () => console.log(`Server listening on port ${port}`));
+}
 

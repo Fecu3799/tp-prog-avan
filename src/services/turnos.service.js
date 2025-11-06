@@ -152,6 +152,36 @@ export async function rechazarTurnoInspector(turnoId) {
     }
 }
 
+// Cancelar turno por INSPECTOR (SOLICITADO o CONFIRMADO -> CANCELADO)
+export async function cancelarTurnoInspector(turnoId) {
+    try {
+        if(typeof turnoId !== 'string' || !mongoose.Types.ObjectId.isValid(turnoId)) {
+            makeError('turnoId invalido', 400);
+        }
+
+        const turno = await Turno.findById(turnoId).lean();
+        if(!turno) makeError('Turno no encontrado', 404);
+        if(turno.estadoTurno !== 'SOLICITADO' && turno.estadoTurno !== 'CONFIRMADO') {
+            makeError('Solo puede cancelarse un turno SOLICITADO o CONFIRMADO', 409);
+        }
+
+        const actualizado = await Turno.findByIdAndUpdate(
+            turnoId,
+            { estadoTurno: 'CANCELADO' },
+            { new: true }
+        ).lean();
+
+        return {
+            id: String(actualizado._id),
+            fechaHora: parse_date_toDDMMYY(actualizado.fechaHora),
+            estadoTurno: actualizado.estadoTurno,
+            vehiculoId: String(actualizado.vehiculoId)
+        };
+    } catch(err) {
+        throw err;
+    }
+}
+
 // Disponibilidad diaria: slots de 60 min entre 08:00 y 14:00
 export async function getDisponibilidadDia(fecha, { slotMin = 60 } = {}) {
     if (!fecha) makeError('fecha es requerida (DD/MM/YY)', 400);

@@ -21,4 +21,7 @@ const turnoSchema = new Schema(
     }, { timestamps: true }
 );
 
+turnoSchema.index({ estadoTurno: 1, fechaHora: 1 });
+turnoSchema.index({ vehiculoId: 1, estadoTurno: 1 });
+
 export default model('Turno', turnoSchema);
