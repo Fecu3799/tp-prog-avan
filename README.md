@@ -30,7 +30,6 @@ TP integrador de **Técnicas Avanzadas de Programación**. Se desarrolla una **A
 ## Requisitos
   - Node.js LTS (18.x o 20.x recomendado).
   - npm 9+.
-  - MongoDB Atlas o instancia local (setear `MONGODB_URI`).
 
 ## Clonar el repo
   - `git clone <URL-del-repo>`
