@@ -91,6 +91,9 @@ JWT_SECRET=<cadena-secreta>
       -d '{"fechaHora":"09/11/40 10:00","vehiculoId":"<ID_VEH>"}'
     ```
 
+### Cancelar turno (estado SOLICITADO)
+  - `curl -X PATCH http://localhost:3000/api/v1/turnos/<id>/cancelar`
+
 ### Disponibilidad diaria
   - Slots de 08:00 a 13:00 (hora exacta) con estado `LIBRE/OCUPADO`.
   - `curl "http://localhost:3000/api/v1/disponibilidad?fecha=09/11/40"`
@@ -109,13 +112,11 @@ JWT_SECRET=<cadena-secreta>
 ### Listar turnos
   - `curl -H "Authorization: Bearer <JWT>" http://localhost:3000/api/v1/turnos`
 
-### Confirmar / Rechazar / Cancelar turno
+### Confirmar / Rechazar
   - Confirmar:
     - `curl -X PATCH http://localhost:3000/api/v1/turnos/<id>/confirmar -H "Authorization: Bearer <JWT>"`
   - Rechazar:
     - `curl -X PATCH http://localhost:3000/api/v1/turnos/<id>/rechazar -H "Authorization: Bearer <JWT>"`
-  - Cancelar (solo SOLICITADO/CONFIRMADO):
-    - `curl -X PATCH http://localhost:3000/api/v1/turnos/<id>/cancelar -H "Authorization: Bearer <JWT>"`
 
 ### Registrar chequeo (turno CONFIRMADO)
   - ```
