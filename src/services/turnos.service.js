@@ -161,8 +161,8 @@ export async function cancelarTurnoInspector(turnoId) {
 
         const turno = await Turno.findById(turnoId).lean();
         if(!turno) makeError('Turno no encontrado', 404);
-        if(turno.estadoTurno !== 'SOLICITADO' && turno.estadoTurno !== 'CONFIRMADO') {
-            makeError('Solo puede cancelarse un turno SOLICITADO o CONFIRMADO', 409);
+        if(turno.estadoTurno !== 'SOLICITADO') {
+            makeError('Solo puede cancelarse un turno SOLICITADO', 409);
         }
 
         const actualizado = await Turno.findByIdAndUpdate(

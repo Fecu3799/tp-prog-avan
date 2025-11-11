@@ -30,8 +30,8 @@ export function createApp() {
   app.use(requestId);
   app.use(logger);
 
-  //const m = moment.tz(date, 'DD/MM/YY HH:mm', true, 'America/Argentina/Buenos_Aires');
-
+  
+  // Ping
   app.get('/api/v1/ping', (_req, res) => res.json({ ok: true}));
 
 
@@ -101,6 +101,15 @@ export function createApp() {
     }
   });
 
+  // Cancelar turno
+  app.patch('/api/v1/turnos/:id/cancelar', async (req, res, next) => {
+      try {
+          const data = await cancelarTurnoInspector(req.params.id);
+          res.status(200).json(data);
+      } catch (err) {
+          next(err);
+      }
+  });
 
 
   // INSPECTOR
@@ -142,7 +151,6 @@ export function createApp() {
     } catch(err) {
         next(err);
     }
-
   });
 
   
@@ -160,16 +168,6 @@ export function createApp() {
   app.patch('/api/v1/turnos/:id/rechazar', requireInspector, async (req, res, next) => {
       try {
           const data = await rechazarTurnoInspector(req.params.id);
-          res.status(200).json(data);
-      } catch (err) {
-          next(err);
-      }
-  });
-
-  // Cancelar turno
-  app.patch('/api/v1/turnos/:id/cancelar', requireInspector, async (req, res, next) => {
-      try {
-          const data = await cancelarTurnoInspector(req.params.id);
           res.status(200).json(data);
       } catch (err) {
           next(err);

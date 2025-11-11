@@ -37,7 +37,7 @@ TP integrador de **Técnicas Avanzadas de Programación**. Se desarrolla una **A
   - `cd app-turnos`
 
 ## Variables de entorno
-Crear `.env` en la raíz con:
+Copiar el `.env` en la raíz con:
 ```
 MONGODB_URI=<mongodb+srv://...>
 PORT=3000
