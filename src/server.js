@@ -34,32 +34,6 @@ export function createApp() {
 
   app.get('/api/v1/ping', (_req, res) => res.json({ ok: true}));
 
-  app.post('/api/v1/auth/login', async (req, res, next) => {
-
-    try {
-        const { email, password } = req.body || {};
-        if (!email || !password) return res.status(400).json({ error: 'Email y password son requeridos' });
-
-        // Trae también el hash (select:false en el schema)
-        const user = await Usuario.findOne({ email, rol: 'INSPECTOR' }).select('+passwordHash').lean(false);
-        if (!user) return res.status(401).json({ error: 'Credenciales inválidas' });
-
-        const ok = await bcrypt.compare(password, user.passwordHash);
-        if (!ok) return res.status(401).json({ error: 'Credenciales inválidas' });
-
-        const token = jwt.sign(
-          { sub: String(user._id), rol: user.rol },
-          process.env.JWT_SECRET,
-          { expiresIn: '8h' }
-        );
-
-        res.status(200).json({ token });
-
-    } catch (error) {
-        next(error);
-    }
-  });
-
 
   // PROPIETARIOS
   app.post('/api/v1/propietarios', async (req, res, next) => {
@@ -104,6 +78,18 @@ export function createApp() {
   });
 
 
+   // DISPONIBILIDAD (08:00-14:00, slots de 60min)
+  app.get('/api/v1/disponibilidad', async (req, res, next) => {
+    try {
+        const { fecha } = req.query || {};
+        const data = await getDisponibilidadDia(fecha, { slotMin: 60 });
+        res.status(200).json(data);
+    } catch (err) {
+        next(err);
+    }
+  });
+
+
   //TURNOS
   app.post('/api/v1/turnos', async (req, res, next) => {
 
@@ -118,19 +104,49 @@ export function createApp() {
 
 
   // INSPECTOR
-  // TURNOS
+
+  // Auth login
+  app.post('/api/v1/auth/login', async (req, res, next) => {
+
+    try {
+        const { email, password } = req.body || {};
+        if (!email || !password) return res.status(400).json({ error: 'Email y password son requeridos' });
+
+        // Trae también el hash (select:false en el schema)
+        const user = await Usuario.findOne({ email, rol: 'INSPECTOR' }).select('+passwordHash').lean(false);
+        if (!user) return res.status(401).json({ error: 'Credenciales inválidas' });
+
+        const ok = await bcrypt.compare(password, user.passwordHash);
+        if (!ok) return res.status(401).json({ error: 'Credenciales inválidas' });
+
+        const token = jwt.sign(
+          { sub: String(user._id), rol: user.rol },
+          process.env.JWT_SECRET,
+          { expiresIn: '8h' }
+        );
+
+        res.status(200).json({ token });
+
+    } catch (error) {
+        next(error);
+    }
+  });
+
+
+  // Consultar todos los turnos
   app.get('/api/v1/turnos', requireInspector, async (req, res, next) => {
 
     try {
         const turnos = await getAllTurnos();
         res.status(200).json(turnos);
     } catch(err) {
-        throw err;
+        next(err);
     }
 
   });
 
-// Confirmar turno (solo INSPECTOR)
+  
+  // Confirmar turno
   app.patch('/api/v1/turnos/:id/confirmar', requireInspector, async (req, res, next) => {
     try {
         const data = await confirmarTurnoInspector(req.params.id);
@@ -140,35 +156,24 @@ export function createApp() {
     }
   });
 
-// Rechazar turno (solo INSPECTOR)
-app.patch('/api/v1/turnos/:id/rechazar', requireInspector, async (req, res, next) => {
-    try {
-        const data = await rechazarTurnoInspector(req.params.id);
-        res.status(200).json(data);
-    } catch (err) {
-        next(err);
-    }
-});
+  // Rechazar turno
+  app.patch('/api/v1/turnos/:id/rechazar', requireInspector, async (req, res, next) => {
+      try {
+          const data = await rechazarTurnoInspector(req.params.id);
+          res.status(200).json(data);
+      } catch (err) {
+          next(err);
+      }
+  });
 
-// Cancelar turno (solo INSPECTOR)
-app.patch('/api/v1/turnos/:id/cancelar', requireInspector, async (req, res, next) => {
-    try {
-        const data = await cancelarTurnoInspector(req.params.id);
-        res.status(200).json(data);
-    } catch (err) {
-        next(err);
-    }
-});
-
-  // Disponibilidad diaria (08:00-14:00, slots de 60m)
-  app.get('/api/v1/disponibilidad', async (req, res, next) => {
-    try {
-        const { fecha } = req.query || {};
-        const data = await getDisponibilidadDia(fecha, { slotMin: 60 });
-        res.status(200).json(data);
-    } catch (err) {
-        next(err);
-    }
+  // Cancelar turno
+  app.patch('/api/v1/turnos/:id/cancelar', requireInspector, async (req, res, next) => {
+      try {
+          const data = await cancelarTurnoInspector(req.params.id);
+          res.status(200).json(data);
+      } catch (err) {
+          next(err);
+      }
   });
 
 
